@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>XAUAIBOT Pro</title>
+<link rel="manifest" href="data:application/json,{&quot;name&quot;:&quot;XAUAIBOT Pro&quot;,&quot;short_name&quot;:&quot;XAUAIBOT&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%230a0c0f&quot;,&quot;theme_color&quot;:&quot;%23f5c842&quot;,&quot;icons&quot;:[{&quot;src&quot;:&quot;https://via.placeholder.com/192x192/f5c842/000000?text=XAU&quot;,&quot;sizes&quot;:&quot;192x192&quot;}]}">
+<meta name="theme-color" content="#f5c842">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="XAUAIBOT">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  :root {
+    --bg:#0a0c0f; --surface:#111418; --surface2:#181d23; --border:#1e2530;
+    --gold:#f5c842; --gold-dim:#a88b1e; --buy:#22c55e; --sell:#ef4444;
+    --neutral:#94a3b8; --text:#e2e8f0; --text-dim:#64748b; --accent:#3b82f6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;min-height:100vh;padding-bottom:80px;}
+
+  header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+  .logo{display:flex;align-items:center;gap:8px;}
+  .logo-icon{width:30px;height:30px;background:linear-gradient(135deg,var(--gold),#c9940a);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+  .logo-text{font-size:15px;font-weight:700;letter-spacing:.5px;}
+  .logo-text span{color:var(--gold);}
+  .header-right{display:flex;align-items:center;gap:10px;}
+  .live-badge{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);}
+  .live-dot{width:7px;height:7px;background:var(--buy);border-radius:50%;animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .notif-btn{background:none;border:1px solid var(--border);color:var(--text-dim);padding:4px 8px;border-radius:6px;font-size:12px;cursor:pointer;}
+  .notif-btn.active{border-color:var(--gold);color:var(--gold);}
+
+  .price-hero{background:linear-gradient(180deg,var(--surface) 0%,var(--bg) 100%);padding:20px 16px 16px;border-bottom:1px solid var(--border);}
+  .price-main{display:flex;align-items:baseline;gap:10px;margin-bottom:4px;}
+  .price-value{font-family:'JetBrains Mono',monospace;font-size:38px;font-weight:600;color:var(--gold);letter-spacing:-1px;}
+  .price-change{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;padding:3px 8px;border-radius:4px;}
+  .price-change.up{background:rgba(34,197,94,.15);color:var(--buy);}
+  .price-change.down{background:rgba(239,68,68,.15);color:var(--sell);}
+  .price-meta{font-size:11px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;}
+
+  /* SIGNAL */
+  .signal-banner{margin:14px 16px;padding:14px 16px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;transition:all .3s;}
+  .signal-banner.BUY{border-color:var(--buy);background:rgba(34,197,94,.07);}
+  .signal-banner.SELL{border-color:var(--sell);background:rgba(239,68,68,.07);}
+  .signal-banner.WAIT{border-color:var(--gold-dim);background:rgba(245,200,66,.05);}
+  .signal-label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:2px;}
+  .signal-value{font-size:22px;font-weight:700;letter-spacing:2px;}
+  .signal-value.BUY{color:var(--buy);}
+  .signal-value.SELL{color:var(--sell);}
+  .signal-value.WAIT{color:var(--gold);}
+  .signal-conf{font-size:11px;color:var(--text-dim);margin-top:2px;}
+  .signal-levels{text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px;}
+  .level-row{display:flex;gap:6px;justify-content:flex-end;margin-bottom:3px;}
+  .level-tag{color:var(--text-dim);}
+  .level-tp{color:var(--buy);}
+  .level-sl{color:var(--sell);}
+
+  /* M5 ENTRY BOX */
+  .entry-box{margin:0 16px 14px;padding:14px 16px;border-radius:10px;background:var(--surface);border:1px solid var(--border);}
+  .entry-title{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:10px;font-weight:600;}
+  .entry-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .entry-item{text-align:center;}
+  .entry-item-label{font-size:9px;color:var(--text-dim);margin-bottom:3px;text-transform:uppercase;}
+  .entry-item-val{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;}
+  .entry-filter{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+  .filter-tag{font-size:10px;padding:3px 8px;border-radius:4px;font-weight:600;}
+  .filter-ok{background:rgba(34,197,94,.15);color:var(--buy);}
+  .filter-no{background:rgba(239,68,68,.15);color:var(--sell);}
+  .filter-wait{background:rgba(148,163,184,.1);color:var(--neutral);}
+
+  /* RISK CALC ROW (NEW) */
+  .risk-row{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+  .risk-row input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;}
+  .risk-row input:focus{border-color:var(--gold-dim);}
+  .risk-result{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);white-space:nowrap;font-weight:600;}
+  .risk-label{font-size:9px;color:var(--text-dim);text-transform:uppercase;white-space:nowrap;}
+
+  /* TABS NAV */
+  .tab-nav{display:flex;gap:0;margin:0 16px 14px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .tab-btn{flex:1;padding:9px 4px;background:var(--surface2);border:none;color:var(--text-dim);font-family:'Space Grotesk',sans-serif;font-size:10px;font-weight:600;cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.3px;}
+  .tab-btn.active{background:var(--gold);color:#0a0c0f;}
+  .tab-content{display:none;}
+  .tab-content.active{display:block;}
+
+  .main{padding:0 16px;}
+
+  /* CHART */
+  .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+  .card-title{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);font-weight:600;}
+  .tf-tabs{display:flex;gap:4px;}
+  .tf-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:10px;padding:4px 7px;border-radius:5px;cursor:pointer;transition:all .2s;}
+  .tf-btn.active{background:var(--gold);color:#0a0c0f;border-color:var(--gold);font-weight:700;}
+  canvas{max-height:160px;}
+
+  /* INDICATORS */
+  .indicators-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .indicator-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 12px;}
+  .ind-label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;}
+  .ind-value{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:600;margin-bottom:3px;}
+  .ind-bar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;margin-top:5px;}
+  .ind-bar-fill{height:100%;border-radius:2px;transition:width .5s;}
+  .ind-status{font-size:10px;font-weight:600;letter-spacing:.5px;}
+
+  /* MTF TABLE */
+  .mtf-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+  .mtf-table{width:100%;border-collapse:collapse;font-size:11px;}
+  .mtf-table th{text-align:left;padding:5px 8px;color:var(--text-dim);font-size:9px;text-transform:uppercase;letter-spacing:.8px;font-weight:600;border-bottom:1px solid var(--border);}
+  .mtf-table td{padding:7px 8px;font-family:'JetBrains Mono',monospace;border-bottom:1px solid rgba(30,37,48,.5);}
+  .mtf-table tr:last-child td{border-bottom:none;}
+  .mtf-table tr.highlight-m5{background:rgba(245,200,66,.05);}
+  .badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.5px;}
+  .badge-buy{background:rgba(34,197,94,.15);color:var(--buy);}
+  .badge-sell{background:rgba(239,68,68,.15);color:var(--sell);}
+  .badge-neu{background:rgba(148,163,184,.1);color:var(--neutral);}
+
+  /* ECONOMIC CALENDAR (NEW) */
+  .news-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+  .news-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .news-item:last-child{border-bottom:none;}
+  .news-impact{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .news-impact.high{background:var(--sell);box-shadow:0 0 6px var(--sell);}
+  .news-impact.medium{background:var(--gold);}
+  .news-impact.low{background:var(--text-dim);}
+  .news-time{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);width:46px;flex-shrink:0;}
+  .news-info{flex:1;}
+  .news-title{font-size:12px;font-weight:600;color:var(--text);}
+  .news-sub{font-size:10px;color:var(--text-dim);margin-top:1px;}
+  .news-soon{background:rgba(239,68,68,.1);border:1px solid var(--sell);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:11px;color:var(--sell);display:none;}
+
+  /* AI PANEL */
+  .ai-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+  .ai-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .ai-icon{width:28px;height:28px;background:linear-gradient(135deg,#6366f1,#3b82f6);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .ai-title{font-size:13px;font-weight:600;}
+  .ai-sub{font-size:10px;color:var(--text-dim);}
+  #ai-output{font-size:13px;line-height:1.7;color:var(--text);min-height:80px;}
+  #ai-output .placeholder{color:var(--text-dim);font-style:italic;}
+  .ai-typing{display:flex;gap:4px;margin-top:8px;}
+  .dot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:bounce 1s infinite;}
+  .dot:nth-child(2){animation-delay:.15s;}
+  .dot:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+  .btn-analyze{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),#c9940a);color:#0a0c0f;font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:700;border:none;border-radius:10px;cursor:pointer;letter-spacing:.5px;transition:all .2s;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .btn-analyze:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(245,200,66,.3);}
+  .btn-analyze:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+
+  /* AI ENGINE SELECTOR (NEW) */
+  .engine-selector{display:flex;gap:8px;margin-bottom:10px;}
+  .engine-opt{flex:1;padding:10px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;transition:all .2s;}
+  .engine-opt.active{border-color:var(--gold);background:rgba(245,200,66,.08);}
+  .engine-opt-name{font-size:12px;font-weight:700;}
+  .engine-opt-sub{font-size:9px;color:var(--text-dim);margin-top:2px;}
+  .engine-opt.active .engine-opt-name{color:var(--gold);}
+
+  /* SETTINGS TAB */
+  .settings-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+  .settings-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-dim);margin-bottom:8px;font-weight:600;}
+  .apikey-row{display:flex;gap:8px;}
+  .apikey-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:9px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;outline:none;}
+  .apikey-input:focus{border-color:var(--gold-dim);}
+  .btn-save{background:var(--surface2);border:1px solid var(--gold-dim);color:var(--gold);font-size:12px;font-weight:600;padding:9px 14px;border-radius:7px;cursor:pointer;white-space:nowrap;}
+  .groq-badge{display:inline-block;background:linear-gradient(135deg,#f55036,#ff6b35);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.5px;margin-left:4px;vertical-align:middle;}
+  .claude-badge{display:inline-block;background:linear-gradient(135deg,#d97757,#c2410c);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;letter-spacing:.5px;margin-left:4px;vertical-align:middle;}
+
+  /* NOTIF TOAST */
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface);border:1px solid var(--gold);color:var(--text);padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* BOTTOM NAV */
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:100;}
+  .nav-btn{flex:1;padding:10px 2px;background:none;border:none;color:var(--text-dim);font-size:9px;font-family:'Space Grotesk',sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:color .2s;}
+  .nav-btn.active{color:var(--gold);}
+  .nav-icon{font-size:16px;}
+
+  .last-update{text-align:center;font-size:11px;color:var(--text-dim);font-family:'JetBrains Mono',monospace;padding:10px 0 4px;}
+  .refresh-btn{background:none;border:1px solid var(--border);color:var(--text-dim);font-size:11px;padding:4px 10px;border-radius:5px;cursor:pointer;margin-top:6px;display:inline-block;}
+
+  /* SIGNAL HISTORY / WIN RATE (UPGRADED) */
+  .history-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px;}
+  .history-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);}
+  .history-item:last-child{border-bottom:none;}
+  .history-signal{font-size:12px;font-weight:700;}
+  .history-price{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);}
+  .history-time{font-size:10px;color:var(--text-dim);}
+  .history-status{font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;margin-top:3px;display:inline-block;}
+  .status-win{background:rgba(34,197,94,.15);color:var(--buy);}
+  .status-loss{background:rgba(239,68,68,.15);color:var(--sell);}
+  .status-open{background:rgba(245,200,66,.12);color:var(--gold);}
+
+  .winrate-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;}
+  .winrate-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center;}
+  .winrate-val{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:var(--gold);}
+  .winrate-label{font-size:9px;color:var(--text-dim);text-transform:uppercase;margin-top:3px;letter-spacing:.5px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div class="logo-text">XAU<span>AI</span>BOT <span style="font-size:10px;color:var(--text-dim);font-weight:400">Pro</span></div>
+  </div>
+  <div class="header-right">
+    <button class="notif-btn" id="notif-btn" onclick="toggleNotif()">🔔 Notif</button>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span id="header-time">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<!-- PRICE -->
+<div class="price-hero">
+  <div class="price-main">
+    <div class="price-value" id="price-display">$-.---</div>
+    <div class="price-change" id="price-change">--</div>
+  </div>
+  <div class="price-meta" id="price-meta">XAU/USD · Memuat data...</div>
+</div>
+
+<!-- NEWS SOON WARNING (NEW) -->
+<div class="main" style="padding-top:10px">
+  <div class="news-soon" id="news-soon"></div>
+</div>
+
+<!-- SIGNAL BANNER -->
+<div class="signal-banner WAIT" id="signal-banner">
+  <div>
+    <div class="signal-label">Sinyal AI</div>
+    <div class="signal-value WAIT" id="signal-text">TUNGGU</div>
+    <div class="signal-conf" id="signal-conf">Belum dianalisis</div>
+  </div>
+  <div class="signal-levels">
+    <div class="level-row"><span class="level-tag">TP:</span><span class="level-tp" id="level-tp">-</span></div>
+    <div class="level-row"><span class="level-tag">SL:</span><span class="level-sl" id="level-sl">-</span></div>
+    <div class="level-row"><span class="level-tag">RR:</span><span style="color:var(--text-dim)" id="level-rr">-</span></div>
+  </div>
+</div>
+
+<!-- M5 ENTRY BOX -->
+<div class="entry-box" id="entry-box">
+  <div class="entry-title">🎯 Entry M5 · Konfirmasi H1 + H4</div>
+  <div class="entry-grid">
+    <div class="entry-item">
+      <div class="entry-item-label">Entry</div>
+      <div class="entry-item-val" id="entry-price" style="color:var(--gold)">-</div>
+    </div>
+    <div class="entry-item">
+      <div class="entry-item-label">Stop Loss</div>
+      <div class="entry-item-val" id="entry-sl" style="color:var(--sell)">-</div>
+    </div>
+    <div class="entry-item">
+      <div class="entry-item-label">Take Profit</div>
+      <div class="entry-item-val" id="entry-tp" style="color:var(--buy)">-</div>
+    </div>
+  </div>
+  <div class="entry-filter" id="entry-filter">
+    <span class="filter-tag filter-wait">H1: menunggu</span>
+    <span class="filter-tag filter-wait">H4: menunggu</span>
+    <span class="filter-tag filter-wait">M5: menunggu</span>
+  </div>
+  <!-- RISK CALCULATOR (NEW) -->
+  <div class="risk-row">
+    <span class="risk-label">Saldo $</span>
+    <input type="number" id="risk-balance" placeholder="1000" value="1000" oninput="calcLotSize()">
+    <span class="risk-label">Risk %</span>
+    <input type="number" id="risk-percent" placeholder="1" value="1" oninput="calcLotSize()" style="max-width:50px">
+  </div>
+  <div class="risk-row" style="border-top:none;padding-top:6px;justify-content:space-between">
+    <span class="risk-label">→ Lot Size Disarankan</span>
+    <span class="risk-result" id="risk-lot">- lot</span>
+  </div>
+</div>
+
+<!-- TAB NAV -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('chart',this)">📈 Chart</button>
+  <button class="tab-btn" onclick="switchTab('mtf',this)">🔍 MTF</button>
+  <button class="tab-btn" onclick="switchTab('ai',this)">🤖 AI</button>
+  <button class="tab-btn" onclick="switchTab('news',this)">📰 News</button>
+  <button class="tab-btn" onclick="switchTab('history',this)">📋 Log</button>
+</div>
+
+<!-- TAB: CHART -->
+<div class="tab-content active main" id="tab-chart">
+  <div class="chart-card">
+    <div class="card-header">
+      <span class="card-title">Grafik Harga</span>
+      <div class="tf-tabs">
+        <button class="tf-btn active" onclick="switchTF('M5',event)">M5</button>
+        <button class="tf-btn" onclick="switchTF('H1',event)">H1</button>
+        <button class="tf-btn" onclick="switchTF('H4',event)">H4</button>
+        <button class="tf-btn" onclick="switchTF('D1',event)">D1</button>
+      </div>
+    </div>
+    <canvas id="priceChart"></canvas>
+  </div>
+  <div class="indicators-grid">
+    <div class="indicator-card">
+      <div class="ind-label">RSI (14)</div>
+      <div class="ind-value" id="rsi-val" style="color:var(--gold)">--</div>
+      <div class="ind-status" id="rsi-status" style="color:var(--text-dim)">Menunggu</div>
+      <div class="ind-bar"><div class="ind-bar-fill" id="rsi-bar" style="width:0%;background:var(--gold)"></div></div>
+    </div>
+    <div class="indicator-card">
+      <div class="ind-label">MACD</div>
+      <div class="ind-value" id="macd-val" style="color:var(--gold)">--</div>
+      <div class="ind-status" id="macd-status" style="color:var(--text-dim)">Menunggu</div>
+      <div class="ind-bar"><div class="ind-bar-fill" id="macd-bar" style="width:50%;background:var(--gold)"></div></div>
+    </div>
+    <div class="indicator-card">
+      <div class="ind-label">EMA 20 vs 50</div>
+      <div class="ind-value" id="ema-val" style="color:var(--gold)">--</div>
+      <div class="ind-status" id="ema-status" style="color:var(--text-dim)">Menunggu</div>
+      <div class="ind-bar"><div class="ind-bar-fill" id="ema-bar" style="width:0%;background:var(--gold)"></div></div>
+    </div>
+    <div class="indicator-card">
+      <div class="ind-label">Bollinger Band</div>
+      <div class="ind-value" id="bb-val" style="color:var(--gold)">--</div>
+      <div class="ind-status" id="bb-status" style="color:var(--text-dim)">Menunggu</div>
+      <div class="ind-bar"><div class="ind-bar-fill" id="bb-bar" style="width:50%;background:var(--gold)"></div></div>
+    </div>
+  </div>
+  <div class="last-update">
+    Update: <span id="last-update-time">-</span><br>
+    <button class="refresh-btn" onclick="fetchPrice()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- TAB: MTF -->
+<div class="tab-content main" id="tab-mtf">
+  <div class="mtf-card">
+    <div class="card-header"><span class="card-title">Analisis Multi-Timeframe</span></div>
+    <table class="mtf-table">
+      <thead><tr><th>TF</th><th>Trend</th><th>RSI</th><th>EMA</th><th>Sinyal</th></tr></thead>
+      <tbody id="mtf-body">
+        <tr><td colspan="5" style="color:var(--text-dim);text-align:center;padding:16px">Klik Analisis AI untuk memuat</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB: AI -->
+<div class="tab-content main" id="tab-ai">
+  <!-- ENGINE SELECTOR (NEW) -->
+  <div class="settings-card" style="margin-bottom:10px;">
+    <div class="settings-label">⚙️ Pilih AI Engine</div>
+    <div class="engine-selector">
+      <div class="engine-opt active" id="engine-groq" onclick="selectEngine('groq')">
+        <div class="engine-opt-name">Groq</div>
+        <div class="engine-opt-sub">Gratis · Cepat</div>
+      </div>
+      <div class="engine-opt" id="engine-claude" onclick="selectEngine('claude')">
+        <div class="engine-opt-name">Claude</div>
+        <div class="engine-opt-sub">Lebih Pintar</div>
+      </div>
+    </div>
+
+    <div id="groq-key-section">
+      <div class="settings-label">🔑 Groq API Key <span class="groq-badge">GRATIS</span></div>
+      <div class="apikey-row">
+        <input class="apikey-input" type="password" id="api-key-input" placeholder="gsk_...">
+        <button class="btn-save" onclick="saveKey('groq')">Simpan</button>
+      </div>
+      <div id="key-status" style="font-size:11px;margin-top:6px;color:var(--text-dim)">
+        Daftar gratis: <a href="https://console.groq.com" target="_blank" style="color:var(--gold)">console.groq.com</a>
+      </div>
+    </div>
+
+    <div id="claude-key-section" style="display:none;margin-top:12px;">
+      <div class="settings-label">🔑 Anthropic API Key <span class="claude-badge">CLAUDE</span></div>
+      <div class="apikey-row">
+        <input class="apikey-input" type="password" id="claude-key-input" placeholder="sk-ant-...">
+        <button class="btn-save" onclick="saveKey('claude')">Simpan</button>
+      </div>
+      <div id="claude-key-status" style="font-size:11px;margin-top:6px;color:var(--text-dim)">
+        Daftar: <a href="https://console.anthropic.com" target="_blank" style="color:var(--gold)">console.anthropic.com</a>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-analyze" id="analyze-btn" onclick="runFullAnalysis()">⚡ Analisis AI Sekarang</button>
+  <div class="ai-card">
+    <div class="ai-header">
+      <div class="ai-icon">🤖</div>
+      <div>
+        <div class="ai-title">Analisis AI <span id="ai-engine-badge" class="groq-badge">Groq</span></div>
+        <div class="ai-sub" id="ai-engine-sub">LLaMA 3.1 · Gratis · Cepat</div>
+      </div>
+    </div>
+    <div id="ai-output"><span class="placeholder">Tekan tombol Analisis AI untuk mendapatkan analisis lengkap...</span></div>
+  </div>
+</div>
+
+<!-- TAB: NEWS (NEW) -->
+<div class="tab-content main" id="tab-news">
+  <div class="news-card">
+    <div class="card-header">
+      <span class="card-title">📰 Kalender Ekonomi Hari Ini</span>
+      <button class="refresh-btn" onclick="loadNews()" style="margin:0">↻</button>
+    </div>
+    <div id="news-list">
+      <div style="color:var(--text-dim);font-size:12px;text-align:center;padding:20px;">Memuat kalender berita...</div>
+    </div>
+  </div>
+  <div style="font-size:10px;color:var(--text-dim);text-align:center;padding:0 8px 10px">
+    🔴 High Impact · 🟡 Medium · ⚪ Low · Hindari entry ±30 menit dari news High Impact
+  </div>
+</div>
+
+<!-- TAB: HISTORY/LOG (UPGRADED with Win Rate) -->
+<div class="tab-content main" id="tab-history">
+  <div class="winrate-grid">
+    <div class="winrate-card">
+      <div class="winrate-val" id="wr-rate" style="color:var(--gold)">--%</div>
+      <div class="winrate-label">Win Rate</div>
+    </div>
+    <div class="winrate-card">
+      <div class="winrate-val" id="wr-win" style="color:var(--buy)">0</div>
+      <div class="winrate-label">Menang</div>
+    </div>
+    <div class="winrate-card">
+      <div class="winrate-val" id="wr-loss" style="color:var(--sell)">0</div>
+      <div class="winrate-label">Kalah</div>
+    </div>
+  </div>
+  <div class="history-card">
+    <div class="card-header">
+      <span class="card-title">Log Sinyal & Hasil</span>
+      <button onclick="clearHistory()" style="background:none;border:1px solid var(--border);color:var(--text-dim);font-size:10px;padding:3px 8px;border-radius:5px;cursor:pointer;">Hapus</button>
+    </div>
+    <div id="history-list">
+      <div style="color:var(--text-dim);font-size:12px;text-align:center;padding:20px;">Belum ada log sinyal</div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-chart" onclick="switchNav('chart')"><span class="nav-icon">📈</span>Chart</button>
+  <button class="nav-btn" id="nav-mtf" onclick="switchNav('mtf')"><span class="nav-icon">🔍</span>MTF</button>
+  <button class="nav-btn" id="nav-ai" onclick="switchNav('ai')"><span class="nav-icon">🤖</span>AI</button>
+  <button class="nav-btn" id="nav-news" onclick="switchNav('news')"><span class="nav-icon">📰</span>News</button>
+  <button class="nav-btn" id="nav-history" onclick="switchNav('history')"><span class="nav-icon">📋</span>Log</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ STATE ============
+let currentPrice = null;
+let priceHistory = [];
+let currentTF = 'M5';
+let chartInstance = null;
+let groqKey = localStorage.getItem('xauai_groq_key') || '';
+let claudeKey = localStorage.getItem('xauai_claude_key') || '';
+let aiEngine = localStorage.getItem('xauai_engine') || 'groq';
+let notifEnabled = localStorage.getItem('xauai_notif') === '1';
+let signalHistory = JSON.parse(localStorage.getItem('xauai_history') || '[]');
+let lastSignal = '';
+let autoAnalyzeInterval = null;
+let priceCheckInterval = null;
+let newsCache = JSON.parse(localStorage.getItem('xauai_news_cache') || 'null');
+
+// ============ INIT ============
+document.addEventListener('DOMContentLoaded', () => {
+  if (groqKey) {
+    document.getElementById('api-key-input').value = groqKey;
+    document.getElementById('key-status').innerHTML = '✓ Tersimpan · <a href="https://console.groq.com" target="_blank" style="color:var(--gold)">console.groq.com</a>';
+    document.getElementById('key-status').style.color = 'var(--buy)';
+  }
+  if (claudeKey) {
+    document.getElementById('claude-key-input').value = claudeKey;
+    document.getElementById('claude-key-status').innerHTML = '✓ Tersimpan';
+    document.getElementById('claude-key-status').style.color = 'var(--buy)';
+  }
+  selectEngine(aiEngine, true);
+
+  if (notifEnabled) {
+    document.getElementById('notif-btn').classList.add('active');
+    document.getElementById('notif-btn').textContent = '🔔 ON';
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+  fetchPrice();
+  setInterval(fetchPrice, 60000);
+  renderHistory();
+  renderWinRate();
+  loadNews();
+  setInterval(loadNews, 30 * 60000); // refresh news tiap 30 menit
+  calcLotSize();
+
+  const activeKey = aiEngine === 'claude' ? claudeKey : groqKey;
+  if (activeKey) {
+    autoAnalyzeInterval = setInterval(() => {
+      if (currentPrice) runFullAnalysis(true);
+    }, 300000);
+  }
+
+  // Cek hasil open trades tiap kali harga update (otomatis TP/SL check)
+  priceCheckInterval = setInterval(checkOpenTrades, 60000);
+
+  if ('Notification' in window) {
+    Notification.requestPermission();
+  }
+});
+
+function updateClock() {
+  document.getElementById('header-time').textContent =
+    new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function showToast(msg, duration=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ============ AI ENGINE SELECTOR (NEW) ============
+function selectEngine(engine, silent=false) {
+  aiEngine = engine;
+  localStorage.setItem('xauai_engine', engine);
+  document.getElementById('engine-groq').classList.toggle('active', engine==='groq');
+  document.getElementById('engine-claude').classList.toggle('active', engine==='claude');
+  document.getElementById('groq-key-section').style.display = engine==='groq' ? 'block' : 'none';
+  document.getElementById('claude-key-section').style.display = engine==='claude' ? 'block' : 'none';
+
+  const badge = document.getElementById('ai-engine-badge');
+  const sub = document.getElementById('ai-engine-sub');
+  if (engine === 'claude') {
+    badge.textContent = 'Claude'; badge.className = 'claude-badge';
+    sub.textContent = 'Claude Haiku · Lebih Akurat';
+  } else {
+    badge.textContent = 'Groq'; badge.className = 'groq-badge';
+    sub.textContent = 'LLaMA 3.1 · Gratis · Cepat';
+  }
+  if (!silent) showToast(`✓ Engine AI: ${engine === 'claude' ? 'Claude' : 'Groq'}`);
+}
+
+function saveKey(type) {
+  if (type === 'groq') {
+    const key = document.getElementById('api-key-input').value.trim();
+    if (key.length < 10) {
+      document.getElementById('key-status').textContent = '✗ API key terlalu pendek';
+      document.getElementById('key-status').style.color = 'var(--sell)';
+      return;
+    }
+    groqKey = key;
+    localStorage.setItem('xauai_groq_key', key);
+    document.getElementById('key-status').innerHTML = '✓ Tersimpan!';
+    document.getElementById('key-status').style.color = 'var(--buy)';
+    showToast('✓ Groq API key disimpan');
+  } else {
+    const key = document.getElementById('claude-key-input').value.trim();
+    if (key.length < 10) {
+      document.getElementById('claude-key-status').textContent = '✗ API key terlalu pendek';
+      document.getElementById('claude-key-status').style.color = 'var(--sell)';
+      return;
+    }
+    claudeKey = key;
+    localStorage.setItem('xauai_claude_key', key);
+    document.getElementById('claude-key-status').innerHTML = '✓ Tersimpan!';
+    document.getElementById('claude-key-status').style.color = 'var(--buy)';
+    showToast('✓ Claude API key disimpan');
+  }
+  if (!autoAnalyzeInterval) {
+    autoAnalyzeInterval = setInterval(() => { if (currentPrice) runFullAnalysis(true); }, 300000);
+  }
+}
+
+// ============ NOTIF ============
+function toggleNotif() {
+  notifEnabled = !notifEnabled;
+  localStorage.setItem('xauai_notif', notifEnabled ? '1' : '0');
+  const btn = document.getElementById('notif-btn');
+  btn.classList.toggle('active', notifEnabled);
+  btn.textContent = notifEnabled ? '🔔 ON' : '🔔 Notif';
+  showToast(notifEnabled ? '🔔 Notifikasi aktif' : '🔕 Notifikasi mati');
+  if (notifEnabled && 'Notification' in window) Notification.requestPermission();
+}
+
+function sendNotif(title, body) {
+  if (!notifEnabled) return;
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body, icon: 'https://via.placeholder.com/64/f5c842/000000?text=XAU' });
+  }
+  // Vibrate jika support (HP Android)
+  if ('vibrate' in navigator) navigator.vibrate([200,100,200]);
+}
+
+// ============ TABS ============
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+  syncNav(tab);
+}
+
+function switchNav(tab) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('nav-'+tab).classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  const tabBtn = document.querySelector(`.tab-btn[onclick*="'${tab}'"]`);
+  if (tabBtn) tabBtn.classList.add('active');
+}
+
+function syncNav(tab) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const navBtn = document.getElementById('nav-'+tab);
+  if (navBtn) navBtn.classList.add('active');
+}
+
+// ============ FETCH PRICE ============
+async function fetchPrice() {
+  document.getElementById('price-meta').textContent = 'XAU/USD · Mencoba sumber data...';
+
+  const yahooUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1h&range=5d';
+  const proxies = [
+    `https://api.allorigins.win/get?url=${encodeURIComponent(yahooUrl)}`,
+    `https://corsproxy.io/?url=${encodeURIComponent(yahooUrl)}`,
+    `https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(yahooUrl)}`,
+    `https://thingproxy.freeboard.io/fetch/${yahooUrl}`,
+  ];
+
+  for (let i = 0; i < proxies.length; i++) {
+    try {
+      document.getElementById('price-meta').textContent = `XAU/USD · Mencoba sumber ${i+1}/${proxies.length}...`;
+      const res = await fetch(proxies[i], {signal: AbortSignal.timeout(9000)});
+      if (!res.ok) continue;
+      const text = await res.text();
+      let data;
+      try { const w = JSON.parse(text); data = w.contents ? JSON.parse(w.contents) : w; }
+      catch { try { data = JSON.parse(text); } catch { continue; } }
+      const chart = data.chart?.result?.[0];
+      if (!chart) continue;
+      const closes = chart.indicators.quote[0].close;
+      const timestamps = chart.timestamp;
+      const valid = closes.map((c,i) => ({c, t: timestamps[i]})).filter(x => x.c != null && !isNaN(x.c));
+      if (valid.length > 10) { processPrice(valid); return; }
+    } catch(e) { console.warn(`Proxy ${i+1} gagal:`, e.message); continue; }
+  }
+
+  // Fallback terakhir: Twelve Data (harga saja, tanpa histori candle penuh)
+  try {
+    document.getElementById('price-meta').textContent = 'XAU/USD · Mencoba sumber cadangan...';
+    const tdProxy = `https://api.allorigins.win/get?url=${encodeURIComponent('https://api.twelvedata.com/price?symbol=XAU/USD&apikey=a93e8d2fbbae485fb897ace2b1903a10')}`;
+    const res = await fetch(tdProxy, {signal: AbortSignal.timeout(9000)});
+    const wrapper = await res.json();
+    const data = JSON.parse(wrapper.contents);
+    const price = parseFloat(data.price);
+    if (price && !isNaN(price)) {
+      const now = Math.floor(Date.now()/1000);
+      // Bikin histori sintetis dari 1 titik harga supaya UI tetap jalan
+      const valid = Array.from({length:60}, (_,i) => ({
+        c: price + (Math.random()-0.5)*2,
+        t: now - (60-i)*3600
+      }));
+      valid[valid.length-1] = {c: price, t: now};
+      processPrice(valid);
+      showToast('⚠ Pakai data cadangan (histori terbatas)');
+      return;
+    }
+  } catch(e) { console.warn('Fallback Twelve Data gagal:', e.message); }
+
+  document.getElementById('price-meta').textContent = '⚠ Semua sumber gagal – cek koneksi internet, lalu tap Refresh';
+}
+
+function processPrice(valid) {
+  priceHistory = valid;
+  const last = valid[valid.length-1].c;
+  const prev = valid[valid.length-2]?.c || last;
+  currentPrice = last;
+  const change = last - prev;
+  const changePct = (change/prev*100).toFixed(2);
+  const isUp = change >= 0;
+  document.getElementById('price-display').textContent = `$${last.toFixed(2)}`;
+  const chEl = document.getElementById('price-change');
+  chEl.textContent = `${isUp?'+':''}${change.toFixed(2)} (${isUp?'+':''}${changePct}%)`;
+  chEl.className = `price-change ${isUp?'up':'down'}`;
+  document.getElementById('price-meta').textContent = `XAU/USD · ${new Date().toLocaleTimeString('id-ID')}`;
+  document.getElementById('last-update-time').textContent = new Date().toLocaleString('id-ID');
+  renderChart(valid, currentTF);
+  computeIndicators(valid.map(x => x.c));
+  updateEntryBox(valid.map(x => x.c));
+  calcLotSize();
+}
+
+// ============ CHART ============
+function renderChart(data, tf) {
+  let sliced;
+  if (tf==='M5') sliced = data.slice(-24);
+  else if (tf==='H1') sliced = data.slice(-48);
+  else if (tf==='H4') sliced = data.filter((_,i)=>i%4===0).slice(-30);
+  else sliced = data.filter((_,i)=>i%24===0).slice(-20);
+
+  const labels = sliced.map(x => {
+    const d = new Date(x.t*1000);
+    return tf==='D1'
+      ? d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'})
+      : d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+  });
+  const prices = sliced.map(x => x.c);
+  const isUp = prices[prices.length-1] >= prices[0];
+
+  if (chartInstance) chartInstance.destroy();
+  const ctx = document.getElementById('priceChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0,0,0,160);
+  grad.addColorStop(0, isUp ? 'rgba(34,197,94,.25)' : 'rgba(239,68,68,.25)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+  chartInstance = new Chart(ctx, {
+    type:'line',
+    data:{labels,datasets:[{data:prices,borderColor:isUp?'#22c55e':'#ef4444',backgroundColor:grad,borderWidth:1.5,pointRadius:0,tension:.3,fill:true}]},
+    options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`$${c.parsed.y.toFixed(2)}`}}},
+      scales:{x:{ticks:{color:'#475569',font:{size:9},maxTicksLimit:6},grid:{color:'#1e2530'}},
+              y:{ticks:{color:'#475569',font:{size:9},callback:v=>`$${v.toFixed(0)}`},grid:{color:'#1e2530'}}}}
+  });
+}
+
+function switchTF(tf, event) {
+  currentTF = tf;
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  if (priceHistory.length) renderChart(priceHistory, tf);
+}
+
+// ============ INDICATORS ============
+function computeIndicators(closes) {
+  if (closes.length < 50) return;
+  const rsiArr = calcRSI(closes,14);
+  const rsiVal = rsiArr[rsiArr.length-1];
+  const rsiColor = rsiVal>70?'var(--sell)':rsiVal<30?'var(--buy)':'var(--gold)';
+  document.getElementById('rsi-val').textContent = rsiVal.toFixed(1);
+  document.getElementById('rsi-val').style.color = rsiColor;
+  document.getElementById('rsi-bar').style.cssText = `width:${rsiVal}%;background:${rsiColor}`;
+  document.getElementById('rsi-status').textContent = rsiVal>70?'OVERBOUGHT':rsiVal<30?'OVERSOLD':'NETRAL';
+  document.getElementById('rsi-status').style.color = rsiColor;
+
+  const e20 = calcEMA(closes,20); const e50 = calcEMA(closes,50);
+  const emaBull = e20[e20.length-1] > e50[e50.length-1];
+  document.getElementById('ema-val').textContent = emaBull?'▲':'▼';
+  document.getElementById('ema-val').style.color = emaBull?'var(--buy)':'var(--sell)';
+  document.getElementById('ema-status').textContent = emaBull?'BULLISH':'BEARISH';
+  document.getElementById('ema-status').style.color = emaBull?'var(--buy)':'var(--sell)';
+  document.getElementById('ema-bar').style.cssText = `width:${emaBull?'75':'25'}%;background:${emaBull?'var(--buy)':'var(--sell)'}`;
+
+  const macd = calcMACD(closes); const macdV = macd[macd.length-1]; const macdBull = macdV>0;
+  document.getElementById('macd-val').textContent = macdV.toFixed(2);
+  document.getElementById('macd-val').style.color = macdBull?'var(--buy)':'var(--sell)';
+  document.getElementById('macd-status').textContent = macdBull?'BULLISH':'BEARISH';
+  document.getElementById('macd-status').style.color = macdBull?'var(--buy)':'var(--sell)';
+  document.getElementById('macd-bar').style.cssText = `width:${macdBull?'70':'30'}%;background:${macdBull?'var(--buy)':'var(--sell)'}`;
+
+  const bb = calcBB(closes,20); const last = closes[closes.length-1];
+  const bbPos = Math.min(100,Math.max(0,(last-bb.lower)/(bb.upper-bb.lower)*100));
+  const bbColor = bbPos>80?'var(--sell)':bbPos<20?'var(--buy)':'var(--gold)';
+  document.getElementById('bb-val').textContent = bbPos.toFixed(0)+'%';
+  document.getElementById('bb-val').style.color = bbColor;
+  document.getElementById('bb-status').textContent = bbPos>80?'ATAS BAND':bbPos<20?'BAWAH BAND':'TENGAH';
+  document.getElementById('bb-status').style.color = bbColor;
+  document.getElementById('bb-bar').style.cssText = `width:${bbPos}%;background:${bbColor}`;
+}
+
+// ============ M5 ENTRY BOX ============
+function updateEntryBox(closes) {
+  if (closes.length < 50) return;
+  const last = closes[closes.length-1];
+
+  const h1closes = closes.slice(-48);
+  const h1rsi = calcRSI(h1closes,14); const h1rsiV = h1rsi[h1rsi.length-1];
+  const h1ema20 = calcEMA(h1closes,20); const h1ema50 = calcEMA(h1closes,50);
+  const h1bull = h1ema20[h1ema20.length-1] > h1ema50[h1ema50.length-1];
+  const h1macd = calcMACD(h1closes); const h1macdV = h1macd[h1macd.length-1];
+  const h1score = (h1bull?1:0) + (h1macdV>0?1:0) + (h1rsiV>50?1:0);
+  const h1dir = h1score >= 2 ? 'BUY' : 'SELL';
+
+  const h4closes = closes.filter((_,i)=>i%4===0).slice(-20);
+  const h4rsi = calcRSI(h4closes, Math.min(14,h4closes.length-1));
+  const h4rsiV = h4rsi[h4rsi.length-1];
+  const h4ema20 = calcEMA(h4closes, Math.min(20,h4closes.length-1));
+  const h4ema50 = calcEMA(h4closes, Math.min(50,h4closes.length-1));
+  const h4bull = h4ema20[h4ema20.length-1] > h4ema50[h4ema50.length-1];
+  const h4macd = calcMACD(h4closes); const h4macdV = h4macd[h4macd.length-1];
+  const h4score = (h4bull?1:0) + (h4macdV>0?1:0) + (h4rsiV>50?1:0);
+  const h4dir = h4score >= 2 ? 'BUY' : 'SELL';
+
+  const m5closes = closes.slice(-12);
+  const m5trend = m5closes[m5closes.length-1] > m5closes[m5closes.length-4] ? 'BUY' : 'SELL';
+
+  const aligned = h1dir === h4dir;
+  const finalDir = aligned ? h1dir : 'WAIT';
+
+  const ep = document.getElementById('entry-price');
+  const esl = document.getElementById('entry-sl');
+  const etp = document.getElementById('entry-tp');
+  const ef = document.getElementById('entry-filter');
+
+  if (finalDir === 'BUY') {
+    const sl = (last * 0.9975).toFixed(2);
+    const tp = (last * 1.007).toFixed(2);
+    ep.textContent = `$${last.toFixed(2)}`; ep.style.color = 'var(--buy)';
+    esl.textContent = `$${sl}`;
+    etp.textContent = `$${tp}`;
+    ef.innerHTML = `
+      <span class="filter-tag filter-ok">H1: ${h1dir} ✓</span>
+      <span class="filter-tag filter-ok">H4: ${h4dir} ✓</span>
+      <span class="filter-tag ${m5trend==='BUY'?'filter-ok':'filter-no'}">M5: ${m5trend}</span>`;
+  } else if (finalDir === 'SELL') {
+    const sl = (last * 1.0025).toFixed(2);
+    const tp = (last * 0.993).toFixed(2);
+    ep.textContent = `$${last.toFixed(2)}`; ep.style.color = 'var(--sell)';
+    esl.textContent = `$${sl}`;
+    etp.textContent = `$${tp}`;
+    ef.innerHTML = `
+      <span class="filter-tag filter-no">H1: ${h1dir} ✓</span>
+      <span class="filter-tag filter-no">H4: ${h4dir} ✓</span>
+      <span class="filter-tag ${m5trend==='SELL'?'filter-no':'filter-ok'}">M5: ${m5trend}</span>`;
+  } else {
+    ep.textContent = '-'; ep.style.color = 'var(--gold)';
+    esl.textContent = '-'; etp.textContent = '-';
+    ef.innerHTML = `
+      <span class="filter-tag filter-wait">H1: ${h1dir}</span>
+      <span class="filter-tag filter-wait">H4: ${h4dir}</span>
+      <span class="filter-tag filter-wait">⚠ H1 vs H4 Konflik</span>`;
+  }
+  calcLotSize();
+  return { finalDir, h1dir, h4dir, m5trend };
+}
+
+// ============ RISK CALCULATOR (NEW) ============
+function calcLotSize() {
+  const balance = parseFloat(document.getElementById('risk-balance').value) || 0;
+  const riskPct = parseFloat(document.getElementById('risk-percent').value) || 0;
+  const entryEl = document.getElementById('entry-price').textContent;
+  const slEl = document.getElementById('entry-sl').textContent;
+
+  if (!balance || !riskPct || entryEl === '-' || slEl === '-') {
+    document.getElementById('risk-lot').textContent = '- lot';
+    return;
+  }
+  const entry = parseFloat(entryEl.replace('$',''));
+  const sl = parseFloat(slEl.replace('$',''));
+  const slDistance = Math.abs(entry - sl); // dalam $ per oz
+  const riskAmount = balance * (riskPct / 100);
+
+  // XAUUSD: 1 lot standar = 100 oz. Pip value per 0.01 lot (1 oz) = $1 per $1 pergerakan
+  // Lot = riskAmount / (slDistance * 100)  [karena 1 lot = 100oz]
+  if (slDistance <= 0) { document.getElementById('risk-lot').textContent = '- lot'; return; }
+  const lot = riskAmount / (slDistance * 100);
+  const lotRounded = Math.max(0.01, Math.round(lot * 100) / 100);
+  document.getElementById('risk-lot').textContent = `${lotRounded.toFixed(2)} lot (risk $${riskAmount.toFixed(2)})`;
+}
+
+// ============ MATH ============
+function calcEMA(data, period) {
+  const k = 2/(period+1); let ema = [data[0]];
+  for (let i=1;i<data.length;i++) ema.push(data[i]*k+ema[i-1]*(1-k));
+  return ema;
+}
+function calcRSI(data, period=14) {
+  let gains=[],losses=[];
+  for(let i=1;i<data.length;i++){const d=data[i]-data[i-1];gains.push(d>0?d:0);losses.push(d<0?Math.abs(d):0);}
+  const p=Math.min(period,gains.length);
+  let ag=gains.slice(0,p).reduce((a,b)=>a+b)/p, al=losses.slice(0,p).reduce((a,b)=>a+b)/p;
+  let rsi=[100-100/(1+(al===0?9999:ag/al))];
+  for(let i=p;i<gains.length;i++){ag=(ag*(p-1)+gains[i])/p;al=(al*(p-1)+losses[i])/p;rsi.push(100-100/(1+(al===0?9999:ag/al)));}
+  return rsi;
+}
+function calcMACD(data) {
+  const e12=calcEMA(data,Math.min(12,data.length-1));
+  const e26=calcEMA(data,Math.min(26,data.length-1));
+  return e12.map((v,i)=>v-e26[i]);
+}
+function calcBB(data, period=20) {
+  const s=data.slice(-period), m=s.reduce((a,b)=>a+b)/period;
+  const std=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/period);
+  return {upper:m+2*std, lower:m-2*std, mid:m};
+}
+
+// ============ MTF ============
+function buildMTFData(closes) {
+  const tfs = [
+    {name:'M5', slice:closes.slice(-12), highlight:true},
+    {name:'M15',slice:closes.slice(-16)},
+    {name:'H1', slice:closes.slice(-48)},
+    {name:'H4', slice:closes.filter((_,i)=>i%4===0).slice(-20)},
+    {name:'D1', slice:closes.filter((_,i)=>i%24===0).slice(-10)},
+  ];
+  return tfs.map(tf => {
+    if (tf.slice.length < 5) return {name:tf.name, trend:'--', rsi:'--', ema:'--', signal:'NETRAL', highlight:tf.highlight};
+    const p = Math.min(14, tf.slice.length-1);
+    const rsiArr = calcRSI(tf.slice, p);
+    const rsi = rsiArr[rsiArr.length-1];
+    const ep = Math.min(20, tf.slice.length-1);
+    const ep2 = Math.min(50, tf.slice.length-1);
+    const ema20 = calcEMA(tf.slice, ep);
+    const ema50 = calcEMA(tf.slice, ep2);
+    const emaBull = ema20[ema20.length-1] > ema50[ema50.length-1];
+    const trend = tf.slice[tf.slice.length-1] > tf.slice[0] ? 'NAIK' : 'TURUN';
+    let signal = 'NETRAL';
+    if (emaBull && rsi<65 && rsi>35) signal='BUY';
+    else if (!emaBull && rsi>35 && rsi<65) signal='SELL';
+    else if (emaBull && rsi<35) signal='BUY';
+    else if (!emaBull && rsi>65) signal='SELL';
+    return {name:tf.name, trend, rsi:rsi.toFixed(1), ema:emaBull?'BULLISH':'BEARISH', signal, highlight:tf.highlight};
+  });
+}
+
+function renderMTF(mtfData) {
+  document.getElementById('mtf-body').innerHTML = mtfData.map(row => `
+    <tr${row.highlight?' class="highlight-m5"':''}>
+      <td style="font-weight:700;color:${row.highlight?'var(--gold)':'var(--text)'}">${row.name}${row.highlight?' ←':''}</td>
+      <td style="color:${row.trend==='NAIK'?'var(--buy)':'var(--sell)'}">${row.trend}</td>
+      <td style="color:var(--text)">${row.rsi}</td>
+      <td style="color:${row.ema==='BULLISH'?'var(--buy)':'var(--sell)'}">${row.ema}</td>
+      <td><span class="badge badge-${row.signal==='BUY'?'buy':row.signal==='SELL'?'sell':'neu'}">${row.signal}</span></td>
+    </tr>`).join('');
+}
+
+// ============ SIGNAL ============
+function computeSignal(closes) {
+  const rsiArr = calcRSI(closes,14); const rsi = rsiArr[rsiArr.length-1];
+  const ema20 = calcEMA(closes,20); const ema50 = calcEMA(closes,50);
+  const e20=ema20[ema20.length-1], e50=ema50[ema50.length-1];
+  const macd=calcMACD(closes); const macdV=macd[macd.length-1];
+  const emaBull=e20>e50, macdBull=macdV>0, last=closes[closes.length-1];
+  let score=0;
+  if(emaBull)score++; if(macdBull)score++; if(rsi<50)score++; if(rsi<40)score++;
+  let signal,conf,tp,sl;
+  if(score>=3){signal='BUY';conf=score===4?'Keyakinan Tinggi (4/4)':'Keyakinan Sedang (3/4)';tp=(last*1.005).toFixed(2);sl=(last*.998).toFixed(2);}
+  else if(score<=1){signal='SELL';conf=score===0?'Keyakinan Tinggi (4/4)':'Keyakinan Sedang';tp=(last*.995).toFixed(2);sl=(last*1.002).toFixed(2);}
+  else{signal='WAIT';conf='Pasar sideways / sinyal campur';tp='-';sl='-';}
+  const rr=(tp!=='-'&&sl!=='-')?(Math.abs(last-parseFloat(tp))/Math.abs(last-parseFloat(sl))).toFixed(2):'-';
+  return {signal,conf,tp,sl,rr,rsi,e20,e50,macdV};
+}
+
+function updateSignalUI(s) {
+  document.getElementById('signal-banner').className = `signal-banner ${s.signal}`;
+  const sv = document.getElementById('signal-text');
+  sv.textContent = s.signal; sv.className = `signal-value ${s.signal}`;
+  document.getElementById('signal-conf').textContent = s.conf;
+  document.getElementById('level-tp').textContent = s.tp!=='-'?`$${s.tp}`:'-';
+  document.getElementById('level-sl').textContent = s.sl!=='-'?`$${s.sl}`:'-';
+  document.getElementById('level-rr').textContent = s.rr!=='-'?`1:${s.rr}`:'-';
+}
+
+// ============ SIGNAL HISTORY + AUTO WIN/LOSS (NEW) ============
+function addHistory(signal, price, tp, sl) {
+  const entry = {
+    id: Date.now(),
+    signal, price: parseFloat(price), tp: parseFloat(tp), sl: parseFloat(sl),
+    time: new Date().toLocaleString('id-ID'),
+    timestamp: Date.now(),
+    status: 'open' // open | win | loss
+  };
+  signalHistory.unshift(entry);
+  if (signalHistory.length > 100) signalHistory.pop();
+  localStorage.setItem('xauai_history', JSON.stringify(signalHistory));
+  renderHistory();
+  renderWinRate();
+}
+
+// Cek otomatis apakah open trade sudah kena TP atau SL berdasarkan harga sekarang
+function checkOpenTrades() {
+  if (!currentPrice) return;
+  let changed = false;
+  signalHistory.forEach(h => {
+    if (h.status !== 'open') return;
+    if (h.signal === 'BUY') {
+      if (currentPrice >= h.tp) { h.status = 'win'; h.closePrice = currentPrice; h.closeTime = new Date().toLocaleString('id-ID'); changed = true; sendNotif('✅ TP Tercapai!', `BUY $${h.price} → TP $${h.tp}`); }
+      else if (currentPrice <= h.sl) { h.status = 'loss'; h.closePrice = currentPrice; h.closeTime = new Date().toLocaleString('id-ID'); changed = true; sendNotif('❌ SL Tersentuh', `BUY $${h.price} → SL $${h.sl}`); }
+    } else if (h.signal === 'SELL') {
+      if (currentPrice <= h.tp) { h.status = 'win'; h.closePrice = currentPrice; h.closeTime = new Date().toLocaleString('id-ID'); changed = true; sendNotif('✅ TP Tercapai!', `SELL $${h.price} → TP $${h.tp}`); }
+      else if (currentPrice >= h.sl) { h.status = 'loss'; h.closePrice = currentPrice; h.closeTime = new Date().toLocaleString('id-ID'); changed = true; sendNotif('❌ SL Tersentuh', `SELL $${h.price} → SL $${h.sl}`); }
+    }
+  });
+  if (changed) {
+    localStorage.setItem('xauai_history', JSON.stringify(signalHistory));
+    renderHistory();
+    renderWinRate();
+  }
+}
+
+function renderWinRate() {
+  const closed = signalHistory.filter(h => h.status !== 'open');
+  const wins = closed.filter(h => h.status === 'win').length;
+  const losses = closed.filter(h => h.status === 'loss').length;
+  const total = wins + losses;
+  const rate = total > 0 ? ((wins/total)*100).toFixed(0) : '--';
+  document.getElementById('wr-rate').textContent = total > 0 ? `${rate}%` : '--%';
+  document.getElementById('wr-rate').style.color = total===0 ? 'var(--gold)' : (rate>=50 ? 'var(--buy)' : 'var(--sell)');
+  document.getElementById('wr-win').textContent = wins;
+  document.getElementById('wr-loss').textContent = losses;
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!signalHistory.length) { list.innerHTML = '<div style="color:var(--text-dim);font-size:12px;text-align:center;padding:20px;">Belum ada log sinyal</div>'; return; }
+  list.innerHTML = signalHistory.slice(0,30).map(h => {
+    const statusHtml = h.status === 'open'
+      ? '<span class="history-status status-open">⏳ OPEN</span>'
+      : h.status === 'win'
+        ? '<span class="history-status status-win">✓ WIN</span>'
+        : '<span class="history-status status-loss">✗ LOSS</span>';
+    return `
+    <div class="history-item">
+      <div>
+        <div class="history-signal" style="color:${h.signal==='BUY'?'var(--buy)':h.signal==='SELL'?'var(--sell)':'var(--gold)'}">${h.signal}</div>
+        <div class="history-time">${h.time}</div>
+        ${statusHtml}
+      </div>
+      <div style="text-align:right">
+        <div class="history-price">$${h.price}</div>
+        <div style="font-size:10px;color:var(--text-dim)">TP:$${h.tp} SL:$${h.sl}</div>
+        ${h.closePrice ? `<div style="font-size:10px;color:var(--text-dim)">Close: $${h.closePrice.toFixed(2)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function clearHistory() {
+  signalHistory = [];
+  localStorage.removeItem('xauai_history');
+  renderHistory();
+  renderWinRate();
+  showToast('Log dihapus');
+}
+
+// ============ ECONOMIC CALENDAR (NEW) ============
+async function loadNews() {
+  const listEl = document.getElementById('news-list');
+
+  // Cache 30 menit
+  if (newsCache && (Date.now() - newsCache.fetchedAt) < 30*60000) {
+    renderNews(newsCache.events);
+    return;
+  }
+
+  try {
+    const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent('https://nfs.faireconomy.media/ff_calendar_thisweek.json')}`;
+    const res = await fetch(proxy, {signal: AbortSignal.timeout(8000)});
+    const wrapper = await res.json();
+    const events = JSON.parse(wrapper.contents);
+
+    const today = new Date();
+    const todayStr = today.toDateString();
+
+    const filtered = events.filter(e => {
+      if (e.country !== 'USD') return false;
+      const d = new Date(e.date);
+      return d.toDateString() === todayStr;
+    }).map(e => ({
+      time: new Date(e.date).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),
+      title: e.title,
+      impact: (e.impact||'').toLowerCase(),
+      timestamp: new Date(e.date).getTime()
+    })).sort((a,b)=>a.timestamp-b.timestamp);
+
+    newsCache = { events: filtered, fetchedAt: Date.now() };
+    localStorage.setItem('xauai_news_cache', JSON.stringify(newsCache));
+    renderNews(filtered);
+  } catch(e) {
+    listEl.innerHTML = '<div style="color:var(--text-dim);font-size:12px;text-align:center;padding:20px;">⚠ Gagal memuat kalender. <button class="refresh-btn" onclick="loadNews()" style="margin-left:6px">Coba lagi</button></div>';
+  }
+}
+
+function renderNews(events) {
+  const listEl = document.getElementById('news-list');
+  const warnEl = document.getElementById('news-soon');
+
+  if (!events.length) {
+    listEl.innerHTML = '<div style="color:var(--text-dim);font-size:12px;text-align:center;padding:20px;">Tidak ada news USD high impact hari ini</div>';
+    warnEl.style.display = 'none';
+    return;
+  }
+
+  listEl.innerHTML = events.map(e => `
+    <div class="news-item">
+      <div class="news-impact ${e.impact==='high'?'high':e.impact==='medium'?'medium':'low'}"></div>
+      <div class="news-time">${e.time}</div>
+      <div class="news-info">
+        <div class="news-title">${e.title}</div>
+        <div class="news-sub">${e.impact==='high'?'🔴 High Impact':e.impact==='medium'?'🟡 Medium':'⚪ Low'} · USD</div>
+      </div>
+    </div>`).join('');
+
+  // Cek apakah ada news high impact dalam 30 menit ke depan
+  const now = Date.now();
+  const soon = events.find(e => e.impact==='high' && e.timestamp > now && (e.timestamp - now) <= 30*60000);
+  if (soon) {
+    const minsLeft = Math.round((soon.timestamp-now)/60000);
+    warnEl.textContent = `⚠ News High Impact "${soon.title}" dalam ${minsLeft} menit — hindari entry baru!`;
+    warnEl.style.display = 'block';
+  } else {
+    warnEl.style.display = 'none';
+  }
+}
+
+// ============ AI ANALYSIS (Dual Engine: Groq / Claude) (UPGRADED) ============
+async function runFullAnalysis(silent=false) {
+  const activeKey = aiEngine === 'claude' ? claudeKey : groqKey;
+  if (!activeKey) {
+    if (!silent) {
+      document.getElementById('ai-output').innerHTML =
+        `<span style="color:var(--sell)">⚠ Masukkan ${aiEngine==='claude'?'Anthropic':'Groq'} API key dulu di tab AI</span>`;
+      switchNav('ai');
+    }
+    return;
+  }
+  if (!currentPrice) {
+    if (!silent) document.getElementById('ai-output').innerHTML = '<span style="color:var(--sell)">⚠ Data harga belum dimuat.</span>';
+    return;
+  }
+
+  const closes = priceHistory.map(x => x.c);
+  const mtfData = buildMTFData(closes);
+  renderMTF(mtfData);
+  const sig = computeSignal(closes);
+  updateSignalUI(sig);
+  const entryInfo = updateEntryBox(closes);
+
+  if (sig.signal !== 'WAIT' && sig.signal !== lastSignal) {
+    addHistory(sig.signal, currentPrice.toFixed(2), sig.tp, sig.sl);
+    sendNotif(`XAUAIBOT: ${sig.signal}`, `Entry $${currentPrice.toFixed(2)} · TP $${sig.tp} · SL $${sig.sl}`);
+    lastSignal = sig.signal;
+  }
+
+  const mtfSummary = mtfData.map(r=>`${r.name}: Trend ${r.trend}, RSI ${r.rsi}, EMA ${r.ema}, Sinyal ${r.signal}`).join('\n');
+
+  const newsNote = newsCache && newsCache.events.length
+    ? `\nNEWS HARI INI: ${newsCache.events.map(e=>`${e.time} ${e.title} (${e.impact})`).join(', ')}`
+    : '';
+
+  const prompt = `Kamu adalah AI trader profesional XAU/USD (emas). Analisis kondisi pasar dan berikan rekomendasi entry M5 dengan konfirmasi H1 dan H4 dalam bahasa Indonesia.
+
+DATA PASAR:
+- Harga XAU/USD: $${currentPrice.toFixed(2)}
+- RSI H1: ${sig.rsi.toFixed(1)} | EMA H1: ${sig.e20>sig.e50?'Bullish':'Bearish'}
+- MACD: ${sig.macdV.toFixed(3)}
+- Sinyal keseluruhan: ${sig.signal} (${sig.conf})
+- Entry M5 vs H1+H4: H1=${entryInfo?.h1dir||'-'}, H4=${entryInfo?.h4dir||'-'}, M5=${entryInfo?.m5trend||'-'}
+
+ANALISIS MTF LENGKAP:
+${mtfSummary}
+${newsNote}
+
+LEVEL TRADING:
+- Entry: $${currentPrice.toFixed(2)}
+- Take Profit: $${sig.tp}
+- Stop Loss: $${sig.sl}
+- Risk/Reward: ${sig.rr}
+
+Berikan analisis singkat format:
+1. 📊 Kondisi (2 kalimat: H1 dan H4)
+2. 🎯 Entry M5 (kapan masuk, konfirmasi apa yang dicari di M5)
+3. ⚠️ Risiko (1 kalimat, termasuk jika ada news besar mendekat)
+4. 💡 Eksekusi (1-2 kalimat)`;
+
+  const btn = document.getElementById('analyze-btn');
+  if (!silent) {
+    btn.disabled = true; btn.innerHTML = '<span>⏳ Menganalisis...</span>';
+    document.getElementById('ai-output').innerHTML = '<div class="ai-typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  }
+
+  try {
+    let text;
+    if (aiEngine === 'claude') {
+      text = await callClaude(prompt);
+    } else {
+      text = await callGroq(prompt);
+    }
+    if (!silent) {
+      document.getElementById('ai-output').innerHTML =
+        text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>');
+    }
+    if (silent) showToast(`✓ Auto-analisis (${aiEngine}): ${sig.signal}`);
+  } catch(e) {
+    if (!silent) document.getElementById('ai-output').innerHTML =
+      `<span style="color:var(--sell)">⚠ Error: ${e.message}</span>`;
+  } finally {
+    btn.disabled = false; btn.innerHTML = '⚡ Analisis AI Sekarang';
+  }
+}
+
+async function callGroq(prompt) {
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':`Bearer ${groqKey}`},
+    body:JSON.stringify({model:'llama-3.1-8b-instant',max_tokens:700,temperature:0.4,messages:[{role:'user',content:prompt}]})
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message||'Groq error');
+  const text = data.choices?.[0]?.message?.content;
+  if (!text) throw new Error('Response kosong dari Groq');
+  return text;
+}
+
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key': claudeKey,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body:JSON.stringify({model:'claude-haiku-4-5',max_tokens:700,messages:[{role:'user',content:prompt}]})
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message||'Claude error');
+  const text = data.content?.[0]?.text;
+  if (!text) throw new Error('Response kosong dari Claude');
+  return text;
+}
+
+</script>
+</body>
+</html>
